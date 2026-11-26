@@ -118,7 +118,8 @@ SELECT
     v.record_name                                             AS vet_name,
     v.cadre                                                   AS vet_cadre,
     e.channel,
-    e.verification_status
+    e.verification_status,
+    to_char(e.occurred_at, 'YYYY-MM')                         AS occurred_month
 FROM g2p_activity_livestock_event e
 LEFT JOIN lsr_rpt_animal a ON a.animal_id = e.animal_id
 LEFT JOIN g2p_register_veterinarians v ON v.functional_record_id = e.vet_id

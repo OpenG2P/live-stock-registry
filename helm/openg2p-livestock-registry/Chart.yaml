@@ -5,9 +5,9 @@ description: |
   animals and their owners, the veterinarians who serve them, and each
   animal's births, vaccinations, treatments, sales and deaths.
 
-  A thin package over the shared openg2p-registry chart: this chart owns no
-  templates, only a values overlay (variant identity, hostname, the livestock
-  images, the Animal and Vet ID pools, DCI search settings, seed toggles).
+  A thin package over the shared openg2p-registry chart: a values overlay
+  (variant identity, hostname, the livestock images, the Animal and Vet ID
+  pools, DCI search settings, seed toggles) and its Superset dashboard bundle.
   Every deployment, service, gateway, keycloak/iam wiring and the db-seed
   machinery come from the openg2p-registry subchart.
 type: application

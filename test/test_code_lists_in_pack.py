@@ -92,7 +92,7 @@ def test_every_list_is_declared():
 
 def test_sample_codes_are_in_the_pack(pack):
     samples, loader = _constants(SAMPLES), _constants(LOADER)
-    assert set(samples["VACCINES"]) | set(loader["SPECIES"]) <= codes(pack["LIVESTOCK_TYPE"])
+    assert set(samples["VACCINES"]) | set(loader["SPECIES_TAG"]) <= codes(pack["LIVESTOCK_TYPE"])
     assert set(samples["VACCINES"].values()) | {samples["DEFAULT_VACCINE"]} <= codes(pack["LIVESTOCK_VACCINE"])
     for path in (SAMPLES, LOADER):
         for prefix, list_code in (("LVAC_", "LIVESTOCK_VACCINE"), ("LDIS_", "LIVESTOCK_DISEASE"),
@@ -132,7 +132,7 @@ def test_eth_sample_vets_use_the_packs_codes():
 
 
 def test_sample_animals_are_well_formed():
-    """The loader's animals for the ETH pack's sample people: IDs, mothers and owners."""
+    """The ETH pack's sample animals (samples/animals.json), as the loader makes them: IDs, mothers and owners."""
     found = pack_dir("ETH")
     if found is None:
         pytest.skip("openg2p-data is not checked out beside this repo (set OPENG2P_DATA_DIR)")
@@ -143,7 +143,7 @@ def test_sample_animals_are_well_formed():
     loader = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(loader)
     people = json.loads((found / "samples" / "individuals.json").read_text())
-    animals = loader.sample_animals(people)
+    animals = loader.sample_animals(people, json.loads((found / "samples" / "animals.json").read_text()))
     ids = [a["animal_id"] for a in animals]
     assert len(ids) == len(set(ids)) >= 15
     assert all(len(i) == 10 and i.isdigit() for i in ids)
@@ -157,3 +157,9 @@ def test_sample_animals_are_well_formed():
             assert animal["acquisition"] == "LACQ_BORN_IN_HERD"
     adults = {p["individual_id"] for p in people if p["age"] >= 18}
     assert {a["owner_farmer_id"] for a in animals} == {f"FR-{i[-4:]}" for i in adults}
+    # Every coded field is a value of the list the Animal form reads.
+    lists = load_lists(found)
+    for animal in animals:
+        for field, code in d.RECORD_LISTS.items():
+            if animal.get(field) is not None:
+                assert animal[field] in codes(lists[code]), (animal["animal_id"], field)

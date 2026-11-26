@@ -6,14 +6,14 @@ openg2p-data (the db-seed image carries openg2p-data at /openg2p-data). The
 pack is the one whose sample vets' areas Master Data knows: the country Master
 Data was installed with. Master Data does not load this file.
 
-Animals: derived from Master Data's sample people (read through its API), by
-the convention the Farmer and Crop Sown Registries share: sample person
-``ETH-IND-0007`` is farmer ``FR-0007``, with the person's national ID. Every
-adult gets one to three animals, kept in the person's area, with fixed Animal
-IDs: ``9``, the person's number in seven digits and a two-digit sequence
-(``9000000701``), the shape of the generator's ten-digit IDs. A person's last
-animal, when they have more than one, is a young one born in the herd, its
-mother the first.
+Animals: the same pack's ``samples/animals.json``, each owned by one of Master
+Data's sample people (read through its API). The Farmer Registry reads the same
+file for its sample herds, so both registries show the same animals for the
+same farmer. By the convention the Farmer and Crop Sown Registries share,
+sample person ``ETH-IND-0007`` is farmer ``FR-0007``, with the person's national
+ID; the animal is kept in the person's area. Animal IDs are fixed: ``9``, the
+person's number in seven digits and the animal's two-digit sequence in the file
+(``9000000701``), the shape of the generator's ten-digit IDs.
 
 Each becomes an approved record, inserted straight into its register table as
 if it had been registered and approved — the way the other registries load
@@ -25,7 +25,8 @@ API (the platform's /seed/mds_client.py and the MDS_* env the chart passes), in
 the shape registry-core's G2PGeoHierarchyService produces.
 
 There is no fallback. Without Master Data, with no pack for the country it holds,
-with no sample people, or with a record on an area it does not know, the loader
+with no sample animals in it, with an animal whose owner is not one of Master
+Data's sample people, or with a record on an area it does not know, the loader
 stops with the reason: sample data that is not the country's is worse than none.
 
 Sample events are not loaded here: they go through the activity APIs (the
@@ -36,7 +37,6 @@ import json
 import os
 import sys
 import uuid
-from datetime import date, timedelta
 from pathlib import Path
 
 import psycopg2
@@ -47,13 +47,8 @@ CREATED_AT = "2026-11-26 00:00:00"
 NAMESPACE = uuid.UUID("15d00000-0000-4000-8000-0000000d5eed")
 DATA_DIR = Path(os.environ.get("OPENG2P_DATA_DIR", "/openg2p-data"))
 
-# By (person number + animal sequence): the species of a sample animal.
-SPECIES = ["LSTK_CATTLE", "LSTK_GOAT", "LSTK_SHEEP", "LSTK_CATTLE", "LSTK_CHICKEN", "LSTK_DONKEY"]
-COLOURS = ["Brown", "Black and white", "Red", "Grey", "White", "Fawn"]
 SPECIES_TAG = {"LSTK_CATTLE": "Cattle", "LSTK_GOAT": "Goat", "LSTK_SHEEP": "Sheep", "LSTK_CHICKEN": "Chicken",
                "LSTK_DONKEY": "Donkey", "LSTK_CAMEL": "Camel", "LSTK_HORSE": "Horse", "LSTK_MULE": "Mule"}
-FIRST_BIRTH = date(2017, 2, 1)
-YOUNG_BIRTH = date(2025, 10, 1)
 
 
 def log(message: str) -> None:
@@ -123,35 +118,29 @@ def person_number(individual_id: str) -> int:
     return int(digits)
 
 
-def sample_animals(people: list[dict]) -> list[dict]:
-    """The sample animals of Master Data's adult sample people (see the module docstring)."""
+def sample_animals(people: list[dict], records: list[dict]) -> list[dict]:
+    """The pack's sample animals (``samples/animals.json``) as Animal records of their owners."""
+    by_id = {p["individual_id"]: p for p in people}
     animals = []
-    for person in sorted(people, key=lambda p: p["individual_id"]):
-        if (person.get("age") or 0) < 18 or not person.get("geo_pcode"):
-            continue
-        n = person_number(person["individual_id"])
-        count = 1 + n % 3
-        for k in range(1, count + 1):
-            young = count > 1 and k == count
-            # A young animal is of its mother's (the person's first animal's) species.
-            species = SPECIES[(n + 1) % len(SPECIES)] if young else SPECIES[(n + k) % len(SPECIES)]
-            born = YOUNG_BIRTH + timedelta(days=(n * 13) % 40) if young else \
-                FIRST_BIRTH + timedelta(days=(n * 97 + k * 211) % 2200)
-            sex = "LSEX_FEMALE" if k == 1 else (
-                "LSEX_CASTRATED" if species in ("LSTK_CATTLE", "LSTK_DONKEY") and k % 2 == 0 else "LSEX_MALE")
-            animal_id = f"9{n:07d}{k:02d}"
-            animals.append({
-                "k": k, "owner_number": n, "animal_id": animal_id, "species": species, "sex": sex,
-                "breed": "BREED_HYBRID" if species == "LSTK_CATTLE" and n % 4 == 0 else "BREED_LOCAL",
-                "date_of_birth": born.isoformat(), "birth_date_estimated": not young,
-                "colour_markings": COLOURS[(n + k) % len(COLOURS)],
-                "ear_tag_number": f"TAG-{n:04d}-{k}",
-                "dam_id": f"9{n:07d}01" if young else None,
-                "acquisition": "LACQ_BORN_IN_HERD" if young else "LACQ_PURCHASED",
-                "acquired_on": born.isoformat() if young else (born + timedelta(days=365)).isoformat(),
-                "owner_farmer_id": f"FR-{n:04d}", "owner_national_id": person.get("national_id"),
-                "geo_pcode": person["geo_pcode"],
-            })
+    for rec in sorted(records, key=lambda r: (r["owner_individual_id"], r["seq"])):
+        owner = rec["owner_individual_id"]
+        person = by_id.get(owner)
+        if person is None:
+            raise SampleDataError(f"sample animal {owner}/{rec['seq']}: {owner} is not one of Master Data's "
+                                  "sample people (Master Data and this image hold different packs?)")
+        if not person.get("geo_pcode"):
+            raise SampleDataError(f"sample animal {owner}/{rec['seq']}: {owner} has no area in Master Data")
+        n, k = person_number(owner), int(rec["seq"])
+        dam_seq = rec.get("dam_seq")
+        animals.append({
+            "k": k, "owner_number": n, "animal_id": f"9{n:07d}{k:02d}",
+            **{field: rec.get(field) for field in ("species", "breed", "sex", "date_of_birth", "birth_date_estimated",
+                                                   "colour_markings", "ear_tag_number", "acquisition",
+                                                   "acquired_on")},
+            "dam_id": f"9{n:07d}{int(dam_seq):02d}" if dam_seq else None,
+            "owner_farmer_id": f"FR-{n:04d}", "owner_national_id": person.get("national_id"),
+            "geo_pcode": person["geo_pcode"],
+        })
     return animals
 
 
@@ -177,13 +166,18 @@ def audit(name: str) -> dict:
 def main() -> None:
     mds = master_data()
     path, vets = choose_vets(mds)
+    animals_path = path.parent / "animals.json"
+    if not animals_path.is_file():
+        raise SampleDataError(f"no sample animals in this image's pack ({animals_path.relative_to(DATA_DIR)}): "
+                              "add them to openg2p-data, or turn Load Sample Data off")
     people = mds.sample_individuals()
-    animals = sample_animals(people)
-    if not animals:
-        raise SampleDataError("no adult sample people in Master Data: load its samples "
+    if not people:
+        raise SampleDataError("no sample people in Master Data: load its samples "
                               "(masterData.geoSeed.load.samples), or turn Load Sample Data off")
+    animals = sample_animals(people, json.loads(animals_path.read_text()))
     log(f"Loading {len(vets)} sample vets from {path.relative_to(DATA_DIR)} and {len(animals)} sample animals "
-        f"for {len({a['owner_number'] for a in animals})} of Master Data's sample people")
+        f"from {animals_path.relative_to(DATA_DIR)}, owned by {len({a['owner_number'] for a in animals})} "
+        "of Master Data's sample people")
 
     trees: dict[str, dict] = {}
 

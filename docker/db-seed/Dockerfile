@@ -18,9 +18,9 @@
 #
 # Sample data (LOAD_SAMPLE_DATA=true), inserted by load_sample_data.py as
 # approved records: the country pack's samples/veterinarians.json in
-# openg2p-data, and animals for Master Data's sample people. The base image
+# openg2p-data, and the animals of its samples/animals.json. The base image
 # carries openg2p-data from when it was built; it is fetched again here so the
-# sample vets are those of this build. Sample events are created through the
+# sample vets and animals are those of this build. Sample events are created through the
 # APIs by the platform's sample task.
 #
 # Build context = repo root.

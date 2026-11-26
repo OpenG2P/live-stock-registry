@@ -1,0 +1,37 @@
+{#-
+  One Animal record as a DCI registry record.
+
+  The record reaching this template is already filtered to the partner's
+  consented data scopes (meta_data/data-scopes/: animals, owner_reference,
+  animal_location — named groups of Animal.* fields, independent of this
+  layout): a field outside them is null. The groups below happen to mirror those
+  scopes, but a scope is defined by its fields, not by a key of this record.
+-#}
+{%- set a = expanded -%}
+{%- set levels = (a.get("geo_code_hierarchy_json") or {}).get("hierarchy") if a.get("geo_code_hierarchy_json") is mapping else none -%}
+{
+  "@type": "spdci-extensions-agri:Animal",
+  "animal": {
+    "animal_id": {{ a.get("functional_record_id") | tojson }},
+    "ear_tag_number": {{ a.get("ear_tag_number") | tojson }},
+    "species": {{ a.get("species") | tojson }},
+    "breed": {{ a.get("breed") | tojson }},
+    "breed_name": {{ a.get("breed_name") | tojson }},
+    "sex": {{ a.get("sex") | tojson }},
+    "date_of_birth": {{ (a.get("date_of_birth") | string if a.get("date_of_birth") is not none else none) | tojson }},
+    "birth_date_estimated": {{ a.get("birth_date_estimated") | tojson }},
+    "colour_markings": {{ a.get("colour_markings") | tojson }},
+    "dam_id": {{ a.get("dam_id") | tojson }},
+    "acquisition": {{ a.get("acquisition") | tojson }},
+    "acquired_on": {{ (a.get("acquired_on") | string if a.get("acquired_on") is not none else none) | tojson }},
+    "record_status": {{ a.get("record_status") | tojson }}
+  },
+  "owner_reference": {
+    "farmer_id": {{ a.get("owner_farmer_id") | tojson }},
+    "national_id": {{ a.get("owner_national_id") | tojson }}
+  },
+  "location": {
+    "geo_lowest_level_value_id": {{ a.get("geo_lowest_level_value_id") | tojson }},
+    "levels": {{ levels | tojson }}
+  }
+}

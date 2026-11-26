@@ -1,0 +1,44 @@
+apiVersion: v2
+name: openg2p-livestock-registry
+description: |
+  OpenG2P Livestock Registry — the livestock department's registry: the
+  animals and their owners, the veterinarians who serve them, and each
+  animal's births, vaccinations, treatments, sales and deaths.
+
+  A thin package over the shared openg2p-registry chart: this chart owns no
+  templates, only a values overlay (variant identity, hostname, the livestock
+  images, the Animal and Vet ID pools, DCI search settings, seed toggles).
+  Every deployment, service, gateway, keycloak/iam wiring and the db-seed
+  machinery come from the openg2p-registry subchart.
+type: application
+
+# Static placeholder; CI derives the published version from git.
+version: 0.0.0-develop
+appVersion: "develop"
+
+keywords:
+  - openg2p
+  - registry
+  - livestock-registry
+  - activity-register
+home: https://openg2p.org
+icon: https://openg2p.github.io/openg2p-helm/openg2p-logo.png
+sources:
+  - https://github.com/OpenG2P/live-stock-registry
+maintainers:
+  - name: OpenG2P
+    email: info@openg2p.org
+
+# Keep this in lockstep with RP_VERSION in docker/*/Dockerfile:
+#     ./scripts/bump-rp-version.sh <version>
+dependencies:
+  - name: openg2p-registry
+    alias: registry
+    version: 0.0.0-develop.856
+    repository: https://openg2p.github.io/openg2p-helm
+
+annotations:
+  catalog.cattle.io/display-name: "OpenG2P Livestock Registry"
+  catalog.cattle.io/certified: partner
+  catalog.cattle.io/kube-version: ">=1.23.0-0"
+  openg2p.org/add-to-rancher: ""

@@ -1,0 +1,18 @@
+{#- An animal's current state as a DCI record (LivestockEvent.json formats.dci.state).
+    `record` is the animal's projection row, already filtered to the partner's
+    consented data scopes (animal_status, owner_reference, animal_location over
+    LivestockEvent.context.* fields): a field outside them is null. A group whose
+    fields are all null (not consented, or nothing recorded) renders as null
+    (or_null). -#}
+{
+  "@type": {{ record_type | tojson }},
+  "animal_id": {{ (record.animal_id or record.context_key) | tojson }},
+  "owner_reference": {{ record | pick("farmer_id", "fayda_fan") | or_null | tojson }},
+  "status": {{ record | pick(
+    "animal_status", "born_on", "dam_id", "is_vaccinated", "vaccination_count", "last_vaccine",
+    "last_vaccinated_on", "next_vaccination_due", "treatment_count", "last_treatment", "last_condition",
+    "last_treated_on", "withdrawal_until", "sale_count", "last_sold_on", "last_buyer_type", "died_on",
+    "death_cause", "last_activity_type", "last_occurred_at"
+  ) | or_null | tojson }},
+  "location": {{ (record.geo_dimensions or none) | tojson }}
+}

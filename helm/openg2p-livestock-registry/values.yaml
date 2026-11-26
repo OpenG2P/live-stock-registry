@@ -1,0 +1,152 @@
+# Livestock Registry — values overlay for the openg2p-registry chart.
+#
+#     helm repo add openg2p https://openg2p.github.io/openg2p-helm
+#     helm dependency build ./helm/openg2p-livestock-registry
+#     helm -n <ns> install lsr ./helm/openg2p-livestock-registry
+#
+# global.* propagates to the subchart; registry.* configures the subchart itself.
+# Everything not set here is inherited from openg2p-registry.
+
+global:
+  # DCI identifier types a partner may search by → the subject ID types consents
+  # use (the country's SUBJECT_ID_TYPE list). Used when a search carries no
+  # consent and the registry asks its Consent Manager to find one. DCI calls
+  # the national ID "UIN"; FARMER_ID is the same in both.
+  consentSubjectIdTypes:
+    UIN: FAYDA_FAN
+  baseDomain: '{{ .Release.Namespace }}.openg2p.org'
+  # Also the consent data controller (global.consentDataController defaults to
+  # it): consents and scope policies name the scopes livestock-registry.<name>.
+  registryVariant: 'livestock-registry'
+  registryHostname: '{{ .Release.Name }}.{{ tpl .Values.global.baseDomain $ }}'
+
+  # Shared with partners, with consent: partner signatures are checked and every
+  # search is limited to the consent's subject and data scopes (the platform's
+  # defaults, global.partnerSignatureValidationEnabled and
+  # global.consentEnforcementEnabled, both on).
+
+  # Object store: the in-cluster commons Garage (S3-compatible). The DCI output
+  # templates are uploaded there by db-seed.
+  minioHost: 'commons-garage:3900'
+  minioSecure: false
+
+  postgresqlHost: commons-postgresql
+  registryDB: '{{ printf "%s" .Release.Name | replace "-" "_" }}'
+  registryDBPort: 5432
+  registryDBUser: '{{ printf "%s_user" .Release.Name | replace "-" "_" }}'
+  registryDBSecret: '{{ .Release.Name }}'
+  registryDBUserPasswordKey: '{{ .Release.Name }}-db-user'
+  # No Master Data database settings: the registry reads Master Data through its
+  # API (the subchart's global.masterDataReadMode 'api').
+
+registry:
+  # Staff portal UI built here (ui/staff-ui): the platform's UI source cloned
+  # at deps.json's ref, with this registry's overrides/ copied on top. CI
+  # rewrites the tag with the other images.
+  staffUi:
+    image:
+      repository: openg2p/openg2p-livestock-registry-staff-ui
+      tag: 0.0.0-develop
+
+  # Livestock images, each FROM the matching openg2p-registry base image. CI
+  # rewrites these tags to the freshly built version.
+  staffApi:
+    image:
+      repository: openg2p/openg2p-livestock-registry-staff-api
+      tag: 0.0.0-develop
+  partnerApi:
+    image:
+      repository: openg2p/openg2p-livestock-registry-partner-api
+      tag: 0.0.0-develop
+    # Helm merges maps, so these add to the subchart's partner API env.
+    envVars:
+      # DCI search on the Animal register. A partner finds a farmer's animals by
+      # the owner: "UIN" (the national ID) or "FARMER_ID" in an idtype-value
+      # query, or an expression on the allow-listed columns below.
+      REGISTRY_PARTNER_API_DCI_ID_TYPE_COLUMNS: '{"UIN": "owner_national_id", "FARMER_ID": "owner_farmer_id", "FID": "functional_record_id"}'
+      REGISTRY_PARTNER_API_DCI_ALLOWED_SEARCH_FIELDS: '["functional_record_id", "record_status", "search_text", "ear_tag_number", "species", "breed", "sex", "date_of_birth", "dam_id", "owner_farmer_id", "owner_national_id", "geo_lowest_level_value_id"]'
+      # Under a farmer's consent, every animal returned must be the farmer's: an
+      # animal is not a person, so it is the consent subject's when its owner is
+      # (by national ID or Farmer ID), not by its own Animal ID.
+      REGISTRY_PARTNER_API_DCI_CONSENT_SUBJECT_FIELDS: '{"Animal": ["owner_national_id", "owner_farmer_id"]}'
+  celeryWorker:
+    image:
+      repository: openg2p/openg2p-livestock-registry-celery
+      tag: 0.0.0-develop
+    # Helm merges maps, so these add to the subchart's worker env.
+    envVars:
+      # Sample events for the sample animals, recorded once through the
+      # activity write path. Off by default; for a demo, turn it on together
+      # with dbSeed.loadSampleData (the events need the sample animals and vets).
+      REGISTRY_CELERY_WORKERS_ACTIVITY_LOAD_SAMPLE_DATA: "false"
+  celeryBeat:
+    image:
+      repository: openg2p/openg2p-livestock-registry-celery
+      tag: 0.0.0-develop
+  dbSeed:
+    image:
+      repository: openg2p/openg2p-livestock-registry-db-seed
+      tag: 0.0.0-develop
+    # Off by default. When on, loads the country pack's sample vets
+    # (openg2p-data packs/<country>/samples/veterinarians.json, the country
+    # Master Data serves) and animals for Master Data's sample people, as
+    # approved records. Sample events come from the Celery sample task
+    # (celeryWorker.envVars above).
+    loadSampleData: false
+    loadImages: false
+    # Code lists are NOT seeded or copied into this registry: the forms and the
+    # event checks read every LIVESTOCK_* list live from Master Data. They are the
+    # country pack's agriculture domain, loaded by the master-data chart with
+    # geoSeed.domains: [agriculture] — set there, not here.
+
+  iamRegister:
+    applicationDescription: "Livestock Registry"
+    # Rancher may skip Helm hooks, and a failing post-install hook fails the
+    # whole release: run IAM registration as a regular Job (as FR, CSR and AR do).
+    runAsHook: false
+
+  # Functional-ID pools, one per register that mints IDs (pool = register
+  # mnemonic in lowercase; no prefix): the Animal register, ten digits (e.g.
+  # 4817203956), and the Veterinarian register, eight. LivestockEvent needs no
+  # pool. Helm merges maps, so the subchart's default pools are inherited and
+  # provisioned unused — harmless.
+  idgenerator:
+    enabled: true
+    idGenerator:
+      appConfig:
+        idTypes:
+          animal:
+            idLength: 10
+          veterinarian:
+            idLength: 8
+
+  # The platform's sanity suite, from its own image: the smoke tier runs on
+  # every install/upgrade. Its e2e tier seeds and searches a reference-registry
+  # record over DCI, which this registry does not have, so it stays off.
+  sanity:
+    enabled: true
+    runE2e: false
+
+  # AWE (animal and vet change requests and intake forms): nothing to set. The
+  # openg2p-registry chart enables it by default (global.aweEnabled: true),
+  # pointed at the shared AWE in commons-services; db-seed then writes this
+  # release's callback secret to the shared AWE database. The approval policies
+  # (awe_meta_data/) and the demo approvers alex.carter / nina.patel they name
+  # are sample data: db-seed loads them only with loadSampleData. In production
+  # the policies are set up in AWE's admin portal.
+
+  # No beneficiary portal and no Agent Portal: farmers do not use this registry
+  # directly, and it issues no verifiable credentials. Off, as in the platform
+  # chart; set here so the overlay says so.
+  beneApi:
+    enabled: false
+  agentPortalApi:
+    enabled: false
+  agentPortalUi:
+    enabled: false
+
+  # The Registry Connector (ingestion gateway), off. Of use if a vet's system
+  # or an animal identification system pushes its records that way; then set
+  # global.connectorHostname and global.partnerApiService (<release>-partner-api).
+  registryConnector:
+    enabled: false

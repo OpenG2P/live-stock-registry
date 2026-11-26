@@ -1,0 +1,157 @@
+{
+  "description": "Livestock events: one context per animal (the Animal ID); each birth, vaccination, treatment, sale and death is an activity against the animal, a record of this registry's Animal register. Each event carries the owner when it happened (Farmer ID and national ID), which links it to a consent given by the owner. Read by the registry platform (see g2p_activity_register_config); the domain service keeps the context, the vet and death checks, the animal's current state and the samples in code.",
+  "register_mnemonic": "LivestockEvent",
+  "context_fields": [
+    "animal_id"
+  ],
+  "subject": {
+    "subject_type": "ANIMAL_ID",
+    "subject_id_fields": [
+      "fayda_fan",
+      "farmer_id"
+    ]
+  },
+  "ui_hints": {
+    "summary_fields": [
+      "animal_id",
+      "vaccine",
+      "treatment",
+      "buyer_type",
+      "cause",
+      "vet_id"
+    ],
+    "context_columns": [
+      "animal_id",
+      "animal_status",
+      "farmer_id",
+      "last_vaccine",
+      "last_vaccinated_on",
+      "next_vaccination_due",
+      "last_treated_on",
+      "died_on"
+    ],
+    "batch_carry_fields": [
+      "vaccine",
+      "batch",
+      "dose_number",
+      "dose_ml",
+      "next_due_date",
+      "campaign",
+      "vet_id",
+      "vet_external_id",
+      "treatment",
+      "medicine",
+      "dose",
+      "geo_lowest_level_value_id"
+    ],
+    "search_placeholder": "Search animal, owner, vaccine, vet…",
+    "context_search_placeholder": "Search by Animal ID"
+  },
+  "search_fields": [
+    "animal_id",
+    "farmer_id",
+    "fayda_fan",
+    "batch",
+    "vet_id",
+    "vet_external_id",
+    "buyer_farmer_id"
+  ],
+  "rules": [
+    {
+      "id": "vaccination_has_batch",
+      "description": "A vaccination records the vaccine batch, so a faulty batch can be traced.",
+      "applies_to": [
+        "VACCINATED"
+      ],
+      "check": {
+        "!=": [
+          {
+            "var": [
+              "payload.batch",
+              null
+            ]
+          },
+          null
+        ]
+      },
+      "message": "No batch number was recorded for the vaccination",
+      "severity": "warn"
+    },
+    {
+      "id": "treatment_names_condition",
+      "description": "A treatment records what it treats.",
+      "applies_to": [
+        "TREATED"
+      ],
+      "check": {
+        "!=": [
+          {
+            "var": [
+              "payload.condition",
+              null
+            ]
+          },
+          null
+        ]
+      },
+      "message": "No disease or condition was recorded for the treatment",
+      "severity": "warn"
+    },
+    {
+      "id": "sale_has_price",
+      "description": "A sale records its price.",
+      "applies_to": [
+        "SOLD"
+      ],
+      "check": {
+        "!=": [
+          {
+            "var": [
+              "payload.price",
+              null
+            ]
+          },
+          null
+        ]
+      },
+      "message": "No price was recorded for the sale",
+      "severity": "warn"
+    },
+    {
+      "id": "farmer_buyer_has_farmer_id",
+      "description": "A sale to another farmer names the buyer's Farmer ID.",
+      "applies_to": [
+        "SOLD"
+      ],
+      "when": {
+        "==": [
+          {
+            "var": "payload.buyer_type"
+          },
+          "LBUY_FARMER"
+        ]
+      },
+      "check": {
+        "!=": [
+          {
+            "var": [
+              "payload.buyer_farmer_id",
+              null
+            ]
+          },
+          null
+        ]
+      },
+      "message": "The buyer is a farmer but no Farmer ID was recorded",
+      "severity": "warn"
+    }
+  ],
+  "formats": {
+    "dci": {
+      "state": {
+        "record_type": "spdci-extensions-agri:Animal",
+        "template": "templates/livestock_dci_state.json.j2"
+      }
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "_notes": "The Livestock Registry's data scopes (IDs livestock-registry.<name>). Only these are offered: the registers' default section scopes are excluded, so a vet's personal details and the animals' documents are never shared. Field references: Animal.<column> (the Animal register), LivestockEvent.activity.<column> (an event), LivestockEvent.context.<column> (an animal's current state).",
+  "exclude_section_scopes": true,
+  "scopes": [
+    {
+      "name": "animals",
+      "label": "Animals",
+      "description": "Each animal: its Animal ID, ear tag, species, breed, sex, date of birth, colour, mother, and how and when it was acquired. Not who owns it, nor where it is.",
+      "fields": [
+        "Animal.functional_record_id",
+        "Animal.ear_tag_number",
+        "Animal.species",
+        "Animal.breed",
+        "Animal.breed_name",
+        "Animal.sex",
+        "Animal.date_of_birth",
+        "Animal.birth_date_estimated",
+        "Animal.colour_markings",
+        "Animal.dam_id",
+        "Animal.acquisition",
+        "Animal.acquired_on",
+        "Animal.record_status"
+      ]
+    },
+    {
+      "name": "owner_reference",
+      "label": "Owner",
+      "description": "Whose animal it is: the owner's Farmer ID (Farmer Registry) and national ID, on the animal, its events and its current state. More sensitive: links the animals to a person.",
+      "fields": [
+        "Animal.owner_farmer_id",
+        "Animal.owner_national_id",
+        "LivestockEvent.activity.farmer_id",
+        "LivestockEvent.activity.fayda_fan",
+        "LivestockEvent.context.farmer_id",
+        "LivestockEvent.context.fayda_fan"
+      ]
+    },
+    {
+      "name": "animal_location",
+      "label": "Where the animal is kept",
+      "description": "The area where the animal is kept (each level of the country's geography), and where each event happened.",
+      "fields": [
+        "Animal.geo_lowest_level_value_id",
+        "Animal.geo_code_hierarchy_json",
+        "LivestockEvent.activity.geo_lowest_level_value_id",
+        "LivestockEvent.activity.geo_dimensions",
+        "LivestockEvent.context.geo_dimensions"
+      ]
+    },
+    {
+      "name": "animal_status",
+      "label": "Current status",
+      "description": "Each animal's current state, worked out from its events: active, sold or died; its birth; its last vaccination and when the next is due; its last treatment and any milk and meat withdrawal; its last sale; its death.",
+      "fields": [
+        "LivestockEvent.context.context_id",
+        "LivestockEvent.context.context_key",
+        "LivestockEvent.context.animal_id",
+        "LivestockEvent.context.animal_status",
+        "LivestockEvent.context.born_on",
+        "LivestockEvent.context.dam_id",
+        "LivestockEvent.context.is_vaccinated",
+        "LivestockEvent.context.vaccination_count",
+        "LivestockEvent.context.last_vaccine",
+        "LivestockEvent.context.last_vaccinated_on",
+        "LivestockEvent.context.next_vaccination_due",
+        "LivestockEvent.context.treatment_count",
+        "LivestockEvent.context.last_treatment",
+        "LivestockEvent.context.last_condition",
+        "LivestockEvent.context.last_treated_on",
+        "LivestockEvent.context.withdrawal_until",
+        "LivestockEvent.context.sale_count",
+        "LivestockEvent.context.last_sold_on",
+        "LivestockEvent.context.last_buyer_type",
+        "LivestockEvent.context.died_on",
+        "LivestockEvent.context.death_cause",
+        "LivestockEvent.context.last_activity_type",
+        "LivestockEvent.context.last_occurred_at"
+      ]
+    },
+    {
+      "name": "events",
+      "label": "Events",
+      "description": "Each birth, vaccination, treatment, sale and death: which animal, what happened and when, the vaccine, treatment, disease or cause, the vet, and whether it was verified. Not the details recorded with it (see Event details).",
+      "fields": [
+        "LivestockEvent.activity.activity_id",
+        "LivestockEvent.activity.activity_type",
+        "LivestockEvent.activity.occurred_at",
+        "LivestockEvent.activity.recorded_at",
+        "LivestockEvent.activity.channel",
+        "LivestockEvent.activity.verification_status",
+        "LivestockEvent.activity.animal_id",
+        "LivestockEvent.activity.vaccine",
+        "LivestockEvent.activity.treatment",
+        "LivestockEvent.activity.condition",
+        "LivestockEvent.activity.vet_id",
+        "LivestockEvent.activity.vet_external_id",
+        "LivestockEvent.activity.buyer_type",
+        "LivestockEvent.activity.cause"
+      ]
+    },
+    {
+      "name": "event_details",
+      "label": "Event details",
+      "description": "Everything recorded with each event: vaccine batch and dose, next dose due, medicine, withdrawal period, the mother at birth, a sale's price, buyer and market. More detailed: includes what an animal sold for.",
+      "fields": [
+        "LivestockEvent.activity.payload",
+        "LivestockEvent.activity.price"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{#-
+  One livestock event (birth, vaccination, treatment, sale, death) as a DCI
+  registry record.
+
+  The activity reaching this template is already filtered to the partner's
+  consented data scopes (meta_data/data-scopes/: events, event_details,
+  owner_reference, animal_location — named groups of LivestockEvent.activity.*
+  fields): a field outside them is null.
+
+  details is the event's payload without the keys that belong to other scopes
+  (the owner, the location): the payload repeats them, and details must not
+  carry them.
+-#}
+{%- set a = expanded -%}
+{%- set not_details = ["animal_id", "farmer_id", "fayda_fan", "geo_lowest_level_value_id"] -%}
+{%- set payload = a.get("payload") -%}
+{
+  "@type": "spdci-extensions-agri:LivestockEvent",
+  "event": {
+    "activity_id": {{ a.get("activity_id") | tojson }},
+    "activity_type": {{ a.get("activity_type") | tojson }},
+    "occurred_at": {{ a.get("occurred_at") | tojson }},
+    "recorded_at": {{ a.get("recorded_at") | tojson }},
+    "channel": {{ a.get("channel") | tojson }},
+    "verification_status": {{ a.get("verification_status") | tojson }},
+    "animal_id": {{ a.get("animal_id") | tojson }},
+    "vaccine": {{ a.get("vaccine") | tojson }},
+    "treatment": {{ a.get("treatment") | tojson }},
+    "condition": {{ a.get("condition") | tojson }},
+    "cause": {{ a.get("cause") | tojson }},
+    "buyer_type": {{ a.get("buyer_type") | tojson }},
+    "vet_id": {{ a.get("vet_id") | tojson }},
+    "vet_external_id": {{ a.get("vet_external_id") | tojson }}
+  },
+  "details": {{ (dict(payload | dictsort | rejectattr(0, "in", not_details)) if payload is mapping else none) | tojson }},
+  "owner_reference": {
+    "farmer_id": {{ a.get("farmer_id") | tojson }},
+    "national_id": {{ a.get("fayda_fan") | tojson }}
+  },
+  "location": {
+    "geo_lowest_level_value_id": {{ a.get("geo_lowest_level_value_id") | tojson }},
+    "levels": {{ a.get("geo_dimensions") | tojson }}
+  }
+}

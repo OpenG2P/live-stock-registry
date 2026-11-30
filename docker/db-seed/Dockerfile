@@ -24,7 +24,7 @@
 # APIs by the platform's sample task.
 #
 # Build context = repo root.
-ARG RP_VERSION=0.0.0-develop.861
+ARG RP_VERSION=0.0.0-develop.862
 FROM openg2p/openg2p-registry-db-seed:${RP_VERSION}
 
 ARG OPENG2P_DATA_REPO=https://github.com/openg2p/openg2p-data.git

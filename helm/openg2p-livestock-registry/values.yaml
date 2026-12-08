@@ -25,9 +25,17 @@ global:
   # defaults, global.partnerSignatureValidationEnabled and
   # global.consentEnforcementEnabled, both on).
 
-  # Object store: the in-cluster commons Garage (S3-compatible). The DCI output
-  # templates are uploaded there by db-seed.
+  # Object store: the commons Garage and the S3 secret its init job writes
+  # (commons-s3; a new commons no longer has commons-minio). s3* is what the
+  # registry platform reads from 1.3. minio* says the same to the platform
+  # pinned now, whose secret default is still commons-minio; drop it once
+  # pinned to 1.3. The DCI output templates are uploaded there by db-seed.
+  s3ServiceName: commons-garage
+  s3Port: "3900"
+  s3Secret: commons-s3
+  s3Secure: false
   minioHost: 'commons-garage:3900'
+  minioSecret: commons-s3
   minioSecure: false
 
   postgresqlHost: commons-postgresql

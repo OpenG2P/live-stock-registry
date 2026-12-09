@@ -268,7 +268,9 @@ ENTITY_REGISTERS = [
         "register_id": ANIMAL,
         "file": "20_animal_register.sql",
         "sections": ANIMAL_SECTIONS,
-        # Register tabs, in order: (tab_id, label, order, [section_id ...]).
+        # Register tabs, in order: (tab_id, text, order, [section_id ...]). The
+        # platform stores the tab_id as the label (a translation key); the text
+        # becomes its English translation.
         "tabs": [
             ("animal_profile_tab", "Animal", 0,
              ["animal_header_section", "animal_identity_section", "animal_origin_section"]),

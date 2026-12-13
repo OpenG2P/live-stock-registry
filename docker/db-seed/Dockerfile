@@ -24,11 +24,11 @@
 # APIs by the platform's sample task.
 #
 # Build context = repo root.
-ARG RP_VERSION=1.3.0-rc.917
+ARG RP_VERSION=1.3.0
 FROM openg2p/openg2p-registry-db-seed:${RP_VERSION}
 
 ARG OPENG2P_DATA_REPO=https://github.com/openg2p/openg2p-data.git
-ARG OPENG2P_DATA_BRANCH=develop
+ARG OPENG2P_DATA_BRANCH=1.0.0
 RUN rm -rf /openg2p-data && mkdir -p /openg2p-data && cd /openg2p-data \
     && git init -q \
     && git remote add origin ${OPENG2P_DATA_REPO} \

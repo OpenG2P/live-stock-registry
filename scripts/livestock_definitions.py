@@ -354,6 +354,12 @@ ENTITY_REGISTERS = [
 ]
 
 # Every coded field of the two records, by Master Data list (checked against the pack in CI).
+# List column names are translations of the field name, one per registry, but the
+# Animal and Veterinarian lists label these fields differently (Animal ID / Vet ID,
+# Animal / Name, Area / Area served). Each list shows only its own records, so a
+# neutral name reads right on both.
+SHARED_COLUMN_LABELS = {"functional_record_id": "ID", "record_name": "Name", "geo_lowest_level_value_id": "Area"}
+
 RECORD_LISTS = {
     "species": "LIVESTOCK_TYPE", "breed": "LIVESTOCK_BREED", "sex": "LIVESTOCK_SEX",
     "acquisition": "LIVESTOCK_ACQUISITION", "gender": "GENDER", "cadre": "LIVESTOCK_VET_CADRE",

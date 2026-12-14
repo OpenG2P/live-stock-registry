@@ -279,7 +279,7 @@ ENTITY_REGISTERS = [
         ],
         # Registering a new animal: the staff intake form, approved in AWE.
         "intake": {
-            "form_id": ANIMAL_INTAKE, "form_mnemonic": "animal_intake_form", "tab_label": "New animal",
+            "form_id": ANIMAL_INTAKE, "form_mnemonic": "animal_intake_form", "form_label": "Animal Intake Form", "tab_label": "New animal",
             "form_description": "Registers a new animal. The Animal ID is generated on approval.",
             "tab_id": "animal_intake_tab",
             "sections": ["animal_identity_section", "animal_origin_section", "animal_owner_section",
@@ -319,7 +319,7 @@ ENTITY_REGISTERS = [
             ("vet_practice_tab", "Practice", 10, ["vet_practice_section"]),
         ],
         "intake": {
-            "form_id": VETERINARIAN_INTAKE, "form_mnemonic": "veterinarian_intake_form",
+            "form_id": VETERINARIAN_INTAKE, "form_mnemonic": "veterinarian_intake_form", "form_label": "Veterinarian Intake Form",
             "tab_label": "New veterinarian",
             "form_description": "Registers a veterinarian or animal health worker. "
                                 "The Vet ID is generated on approval.",

@@ -151,6 +151,17 @@ async def test_a_sale_then_a_death(service, clean, herd, database):
     assert events == {"VACCINATED": 1, "SOLD": 1, "DIED": 1, "TREATED": 1}
 
 
+async def test_the_same_event_twice_on_one_day(service, clean, herd):
+    await service.append(event("VACCINATED", 5, **VACCINATION), "v", "STAFF_PORTAL")
+    assert await _code(service.append(event("VACCINATED", 5, **{**VACCINATION, "dose_number": 2}),
+                                      "v", "STAFF_PORTAL")) == "ACT-ERR-011"
+    await service.append(event("VACCINATED", 5, vaccine="LVAC_ANTHRAX", batch="A-1", vet_id=VET), "v", "STAFF_PORTAL")
+    await service.append(event("VACCINATED", 2, **{**VACCINATION, "dose_number": 2}), "v", "STAFF_PORTAL")
+    await service.append(event("TREATED", 4, treatment="LTRT_DEWORMING"), "f", "STAFF_PORTAL")
+    assert await _code(service.append(event("TREATED", 4, treatment="LTRT_DEWORMING"), "f", "STAFF_PORTAL")) \
+        == "ACT-ERR-011"
+
+
 async def test_a_correction_replaces_the_vaccination(service, clean, herd, database):
     first, _ = await service.append(event("VACCINATED", 30, **VACCINATION), "v", "STAFF_PORTAL")
     fixed = await service.supersede(REG, first.activity_id, "batch re-entered", "v", "STAFF_PORTAL",

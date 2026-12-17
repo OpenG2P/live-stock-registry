@@ -459,6 +459,8 @@ ACTIVITY_TYPES = [
             **_VET,
         }),
         "is_repeatable": True,
+        # One vaccination per vaccine per day.
+        "uniqueness_fields": ["occurred_on", "vaccine"],
         "allow_future_dated": False,
         "requires_verification": True,
         "reference_rules": {**_REFERENCES, **_VET_REFERENCES, "vaccine": _attribute("LIVESTOCK_VACCINE")},
@@ -478,6 +480,8 @@ ACTIVITY_TYPES = [
             **_VET,
         }),
         "is_repeatable": True,
+        # One treatment per condition and treatment per day.
+        "uniqueness_fields": ["occurred_on", "condition", "treatment"],
         "allow_future_dated": False,
         "requires_verification": True,
         "reference_rules": {**_REFERENCES, **_VET_REFERENCES, "treatment": _attribute("LIVESTOCK_TREATMENT"),
@@ -497,6 +501,8 @@ ACTIVITY_TYPES = [
             "market_name": {"type": "string", "title": "Market", "maxLength": 300},
         }),
         "is_repeatable": True,
+        # One sale per day.
+        "uniqueness_fields": ["occurred_on"],
         "allow_future_dated": False,
         "reference_rules": {**_REFERENCES, "buyer_type": _attribute("LIVESTOCK_BUYER_TYPE"),
                             "buyer_farmer_id": {"kind": "EXTERNAL", "system": "farmer-registry.farmer",

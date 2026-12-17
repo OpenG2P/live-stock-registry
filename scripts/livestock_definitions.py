@@ -22,6 +22,9 @@ Labels are plain English, shown as written (a label with no translation is
 displayed as is).
 """
 
+import re
+
+
 # ------------------------------------------------------------------ register IDs
 
 ANIMAL = "15d00000-0000-4000-8000-0000000d0001"
@@ -99,6 +102,12 @@ def geo(register, widget_id, label, required=False):
 
 
 def document(register, key, label, required=False):
+    # The staff portal files an uploaded document under its label and finds it again
+    # under the label in snake case, so that must be the widget's key, or the document
+    # never shows on the record or in its change request.
+    snake = re.sub(r"[^a-z0-9]+", "_", label.strip().lower()).strip("_")
+    if snake != key:
+        raise ValueError(f"document {key!r}: its label {label!r} must read as the key ({snake!r})")
     return {"widget": "file", "widget-id": key, "widget-type": "input", "widget-label": label,
             "widget-required": required, "widget-data-path": f"{register}.documents.{key}",
             "widget-data-options": {"accept": ".pdf,.jpg,.jpeg,.png", "maxSize": 5242880}}
@@ -209,8 +218,8 @@ ANIMAL_SECTIONS = [
      "is_list": False, "section_description": "A photo of the animal and proof of ownership",
      "section_ui_schema": section_schema("animal_documents", "Documents", [
          panel("animal_documents_panel", [
-             document(A, "animal_photo", "Photo of the animal"),
-             document(A, "ownership_document", "Proof of ownership (e.g. sale receipt)"),
+             document(A, "photo_of_the_animal", "Photo of the animal"),
+             document(A, "proof_of_ownership", "Proof of ownership"),
          ]),
      ], **{"section-column-span": 3})},
 ]
